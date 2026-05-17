@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Desenho + Regulador de Linha | Cores Grandes</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #0f1724;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', system-ui, 'Roboto', sans-serif;
+            padding: 12px;
+        }
+
+        /* Container principal - tamanho ajustado */
+        .app {
+            width: 100%;
+            max-width: 460px;
+            margin: 0 auto;
+            background: #fef5e6;
+            border-radius: 40px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 94vh;
+            max-height: 94vh;
+        }
+
+        /* Área do canvas - menor */
+        .canvas-area {
+            background: #e7d9c5;
+            padding: 12px 16px 8px 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            max-width: 330px;
+            height: auto;
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+            cursor: crosshair;
+            touch-action: none;
+            aspect-ratio: 9 / 13;
+        }
+
+        /* Barra de ferramentas */
+        .toolbar {
+            background: #fff5e8;
+            border-top: 2px solid #f8d99c;
+            padding: 12px 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Botões principais */
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .tool-btn {
+            background: white;
+            border: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 60px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: 0.07s linear;
+            font-family: inherit;
+            color: #4a2f12;
+            border: 1px solid #f0ca8a;
+        }
+        .tool-btn:active { transform: scale(0.96); }
+        .tool-btn.active {
+            background: #ffaa44;
+            color: white;
+            border-color: #e07c1f;
+        }
+        .btn-clear {
+            background: #e0703c;
+            color: white;
+            border: none;
+        }
+        .btn-save {
+            background: #2c7da0;
+            color: white;
+            border: none;
+        }
+
+        /* Paleta de cores - BOTÕES GRANDES */
+        .color-palette-container {
+            background: #f1e5d4;
+            border-radius: 48px;
+            padding: 8px 12px;
+        }
+        .color-row {
+            display: flex;
+            gap: 14px;
+            overflow-x: auto;
+            padding: 6px 4px;
+            scrollbar-width: thin;
+            -webkit-overflow-scrolling: touch;
+        }
+        .color-row::-webkit-scrollbar {
+            height: 5px;
+        }
+        .color-row::-webkit-scrollbar-track {
+            background: #ddd0bc;
+            border-radius: 10px;
+        }
+        .color-row::-webkit-scrollbar-thumb {
+            background: #f7b05e;
+            border-radius: 10px;
+        }
+        .color-swatch {
+            flex-shrink: 0;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            transition: 0.07s;
+            border: 2px solid white;
+        }
+        .color-swatch:active { transform: scale(0.94); }
+        .color-swatch.selected {
+            transform: scale(1.08);
+            border: 3px solid #1e293b;
+            box-shadow: 0 0 0 2px #ffcd7e;
+        }
+
+        /* REGULADOR DE TAMANHO DA LINHA (destaque) */
+        .size-regulator {
+            background: #f0e2ce;
+            border-radius: 60px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .size-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: #7a561e;
+        }
+        .size-label span:first-child {
+            font-size: 1.2rem;
+        }
+        .slider-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 150px;
+        }
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #f3b05a;
+            border-radius: 10px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 26px;
+            height: 26px;
+            background: #ff8800;
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        #sizeValue {
+            min-width: 45px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            background: white;
+            padding: 4px 10px;
+            border-radius: 40px;
+            color: #b45f1b;
+        }
+        /* botões + e - para ajuste fino */
+        .size-step {
+            background: #ffddb0;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 1.4rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.05s linear;
+            color: #7a3e0e;
+        }
+        .size-step:active {
+            transform: scale(0.92);
+            background: #ffc483;
+        }
+
+        /* cor personalizada */
+        .custom-color {
+            background: #f0e2ce;
+            border-radius: 60px;
+            padding: 4px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: space-between;
+        }
+        .custom-color label {
+            font-weight: bold;
+            font-size: 0.8rem;
+            color: #7a561e;
+        }
+        #colorPicker {
+            width: 48px;
+            height: 48px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            border-radius: 40px;
+            border: 2px solid white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        @media (max-width: 480px) {
+            .color-swatch { width: 48px; height: 48px; }
+            .size-label span:first-child { font-size: 1rem; }
+            .size-step { width: 32px; height: 32px; font-size: 1.2rem; }
+            .slider-container { gap: 6px; }
+            .tool-btn { padding: 6px 12px; font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="canvas-area">
+        <canvas id="drawCanvas" width="720" height="1040"></canvas>
+    </div>
+    <div class="toolbar">
+        <div class="actions">
+            <button class="tool-btn" id="markerBtn">🖌️ Canetinha</button>
+            <button class="tool-btn" id="eraserBtn">🧽 Borracha</button>
+            <button class="tool-btn btn-clear" id="clearBtn">🗑️ Limpar</button>
+            <button class="tool-btn btn-save" id="saveBtn">📸 Salvar</button>
+        </div>
+
+        <!-- Paleta com cores GIGANTES -->
+        <div class="color-palette-container">
+            <div class="color-row" id="colorPalette"></div>
+        </div>
+
+        <!-- REGULADOR DE ESPESSURA DA LINHA (caneta) -->
+        <div class="size-regulator">
+            <div class="size-label">
+                <span>✏️</span>
+                <span>Grossura da linha</span>
+            </div>
+            <div class="slider-container">
+                <button class="size-step" id="sizeMinus">−</button>
+                <input type="range" id="brushSizeSlider" min="3" max="48" value="14" step="1">
+                <button class="size-step" id="sizePlus">+</button>
+                <span id="sizeValue">14px</span>
+            </div>
+        </div>
+
+        <!-- Cor personalizada -->
+        <div class="custom-color">
+            <label>🎨 Personalizar cor</label>
+            <input type="color" id="colorPicker" value="#E63946">
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const canvas = document.getElementById('drawCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // elementos DOM
+        const markerBtn = document.getElementById('markerBtn');
+        const eraserBtn = document.getElementById('eraserBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const sizeSlider = document.getElementById('brushSizeSlider');
+        const sizeValue = document.getElementById('sizeValue');
+        const sizeMinus = document.getElementById('sizeMinus');
+        const sizePlus = document.getElementById('sizePlus');
+        const paletteDiv = document.getElementById('colorPalette');
+        const colorPicker = document.getElementById('colorPicker');
+
+        // estados
+        let drawing = false;
+        let currentMode = 'draw';
+        let currentColor = '#E63946';
+        let brushSize = 14;
+        let lastX = 0, lastY = 0;
+
+        // MUITAS CORES (42 canetinhas)
+        const megaColors = [
+            '#E63946', '#FF6B6B', '#C1121F', '#D90429', '#FFB3C6', '#FF4D6D', '#A4133C',
+            '#F4A261', '#FFB347', '#FCA311', '#FFD166', '#F4D03F', '#E9C46A', '#FF9F1C',
+            '#2A9D8F', '#06D6A0', '#38B000', '#9EF01A', '#4C9A2A', '#70E000', '#008000',
+            '#457B9D', '#1D3557', '#00B4D8', '#48CAE4', '#0077B6', '#00F5D4', '#023E8A',
+            '#9C27B0', '#C77DFF', '#7209B7', '#F72585', '#E0AAFF', '#B5179E', '#7B2CBF',
+            '#000000', '#343A40', '#6C757D', '#ADB5BD', '#F8F9FA', '#D4A373', '#CCD5AE'
+        ];
+
+        function initCanvas() {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function applyStrokeStyle() {
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = brushSize;
+            ctx.strokeStyle = (currentMode === 'draw') ? currentColor : '#FFFFFF';
+        }
+
+        function drawDot(x, y) {
+            applyStrokeStyle();
+            ctx.fillStyle = (currentMode === 'draw') ? currentColor : '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(x, y, brushSize / 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawLine(lx, ly, cx, cy) {
+            applyStrokeStyle();
+            ctx.beginPath();
+            ctx.moveTo(lx, ly);
+            ctx.lineTo(cx, cy);
+            ctx.stroke();
+        }
+
+        function getCanvasCoords(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            let x = (clientX - rect.left) * scaleX;
+            let y = (clientY - rect.top) * scaleY;
+            x = Math.min(Math.max(0, x), canvas.width);
+            y = Math.min(Math.max(0, y), canvas.height);
+            return { x, y };
+        }
+
+        function startDraw(clientX, clientY) {
+            const { x, y } = getCanvasCoords(clientX, clientY);
+            drawing = true;
+            lastX = x;
+            lastY = y;
+            drawDot(x, y);
+        }
+
+        function moveDraw(clientX, clientY) {
+            if (!drawing) return;
+            const { x, y } = getCanvasCoords(clientX, clientY);
+            drawLine(lastX, lastY, x, y);
+            lastX = x;
+            lastY = y;
+        }
+
+        function endDraw() { drawing = false; }
+
+        // Eventos Mouse + Touch
+        function onMouseDown(e) { e.preventDefault(); startDraw(e.clientX, e.clientY); }
+        function onMouseMove(e) { if (drawing) { e.preventDefault(); moveDraw(e.clientX, e.clientY); } }
+        function onMouseUp() { endDraw(); }
+        function onTouchStart(e) { e.preventDefault(); const t = e.touches[0]; if (t) startDraw(t.clientX, t.clientY); }
+        function onTouchMove(e) { if (!drawing) return; e.preventDefault(); const t = e.touches[0]; if (t) moveDraw(t.clientX, t.clientY); }
+        function onTouchEnd(e) { e.preventDefault(); endDraw(); }
+
+        canvas.addEventListener('mousedown', onMouseDown);
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp);
+        canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+        canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+        canvas.addEventListener('touchend', onTouchEnd);
+        canvas.addEventListener('touchcancel', onTouchEnd);
+        window.addEventListener('mouseleave', () => { if (drawing) endDraw(); });
+
+        // Modo canetinha / borracha
+        function setMode(mode) {
+            currentMode = mode;
+            if (mode === 'draw') {
+                markerBtn.classList.add('active');
+                eraserBtn.classList.remove('active');
+                highlightSelectedColor(currentColor);
+            } else {
+                eraserBtn.classList.add('active');
+                markerBtn.classList.remove('active');
+                document.querySelectorAll('.color-swatch').forEach(sw => sw.classList.remove('selected'));
+            }
+        }
+        markerBtn.addEventListener('click', () => setMode('draw'));
+        eraserBtn.addEventListener('click', () => setMode('eraser'));
+
+        // Mudar cor
+        function setColor(color) {
+            currentColor = color;
+            colorPicker.value = color;
+            if (currentMode === 'eraser') setMode('draw');
+            else setMode('draw');
+            highlightSelectedColor(color);
+        }
+
+        function highlightSelectedColor(hex) {
+            document.querySelectorAll('.color-swatch').forEach(sw => {
+                if (sw.getAttribute('data-color') === hex) sw.classList.add('selected');
+                else sw.classList.remove('selected');
+            });
+        }
+
+        // Construir paleta com botões grandes
+        function buildPalette() {
+            paletteDiv.innerHTML = '';
+            megaColors.forEach(col => {
+                const swatch = document.createElement('div');
+                swatch.className = 'color-swatch';
+                swatch.style.backgroundColor = col;
+                swatch.setAttribute('data-color', col);
+                swatch.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setColor(col);
+                });
+                paletteDiv.appendChild(swatch);
+            });
+            highlightSelectedColor(currentColor);
+        }
+
+        // REGULADOR DE TAMANHO (função central)
+        function updateBrushSize() {
+            brushSize = parseInt(sizeSlider.value, 10);
+            sizeValue.innerText = brushSize + 'px';
+        }
+        function changeSize(delta) {
+            let newVal = brushSize + delta;
+            newVal = Math.min(48, Math.max(3, newVal));
+            sizeSlider.value = newVal;
+            updateBrushSize();
+        }
+        sizeSlider.addEventListener('input', updateBrushSize);
+        sizeMinus.addEventListener('click', () => changeSize(-1));
+        sizePlus.addEventListener('click', () => changeSize(1));
+
+        function clearCanvas() {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        clearBtn.addEventListener('click', clearCanvas);
+
+        function saveDrawing() {
+            try {
+                const link = document.createElement('a');
+                link.download = 'meu_desenho_regulador.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } catch(e) {
+                alert('Erro ao salvar a imagem.');
+            }
+        }
+        saveBtn.addEventListener('click', saveDrawing);
+
+        colorPicker.addEventListener('input', (e) => setColor(e.target.value));
+
+        // Inicialização
+        function init() {
+            initCanvas();
+            buildPalette();
+            setColor('#E63946');
+            updateBrushSize();
+            setMode('draw');
+        }
+        init();
+    })();
+</script>
+</body>
+</html>
